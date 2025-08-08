@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enerzoom Zodiac Snake Game</title>
+    <style>
+        body {
+            background-color: #000;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+        canvas {
+            border: 2px solid #fff;
+        }
+        .controls, .game-over {
+            margin-top: 20px;
+            font-size: 20px;
+        }
+        .game-over {
+            display: none;
+        }
+        #difficulty {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Enerzoom Zodiac Snake Game</h1>
+    <canvas id="gameCanvas" width="600" height="400"></canvas>
+    <div class="controls">
+        <button onclick="startGame()">Start Game</button>
+        <div>
+            Difficulty:
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </div>
+    </div>
+    <div class="game-over" id="gameOver">
+        Game Over! Your Score: <span id="finalScore"></span>
+        <br>
+        <button onclick="startGame()">Play Again</button>
+    </div>
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scale = 20;
+        const rows = canvas.height / scale;
+        const columns = canvas.width / scale;
+        let snake;
+        let food;
+        let score;
+        let gameInterval;
+        let difficulty = 'medium';
+
+        function startGame() {
+            snake = new Snake();
+            food = new Food();
+            score = 0;
+            document.getElementById("gameOver").style.display = 'none';
+            gameInterval = setInterval(gameLoop, getDifficultySpeed());
+        }
+
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            snake.move();
+            snake.draw();
+            food.draw();
+            if (snake.eat(food)) {
+                food = new Food();
+                score++;
+            }
+            if (snake.checkCollision()) {
+                gameOver();
+            }
+            document.querySelector('h1').textContent = `Score: ${score}`;
+        }
+
+        function gameOver() {
+            clearInterval(gameInterval);
+            document.getElementById("finalScore").textContent = score;
+            document.getElementById("gameOver").style.display = 'block';
+        }
+
+        function getDifficultySpeed() {
+            switch (document.getElementById("difficulty").value) {
+                case 'easy': return 150;
+                case 'medium': return 100;
+                case 'hard': return 50;
+            }
+        }
+
+        class Snake {
+            constructor() {
+                this.body = [{ x: 9, y: 9 }];
+                this.direction = 'RIGHT';
+                this.nextDirection = 'RIGHT';
+            }
+
+            move() {
+                this.direction = this.nextDirection;
+                let head = { ...this.body[0] };
+
+                if (this.direction === 'UP') head.y--;
+                if (this.direction === 'DOWN') head.y++;
+                if (this.direction === 'LEFT') head.x--;
+                if (this.direction === 'RIGHT') head.x++;
+
+                this.body.unshift(head);
+                if (this.body.length > score) {
+                    this.body.pop();
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = "blue";
+                for (let i = 0; i < this.body.length; i++) {
+                    ctx.fillRect(this.body[i].x * scale, this.body[i].y * scale, scale, scale);
+                }
+            }
+
+            eat(food) {
+                if (this.body[0].x === food.x && this.body[0].y === food.y) {
+                    score++;
+                    return true;
+                }
+                return false;
+            }
+
+            checkCollision() {
+                let head = this.body[0];
+                if (head.x < 0 || head.x >= columns || head.y < 0 || head.y >= rows) return true;
+
+                for (let i = 1; i < this.body.length; i++) {
+                    if (this.body[i].x === head.x && this.body[i].y === head.y) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            changeDirection(direction) {
+                if (direction === 'UP' && this.direction !== 'DOWN') this.nextDirection = 'UP';
+                if (direction === 'DOWN' && this.direction !== 'UP') this.nextDirection = 'DOWN';
+                if (direction === 'LEFT' && this.direction !== 'RIGHT') this.nextDirection = 'LEFT';
+                if (direction === 'RIGHT' && this.direction !== 'LEFT') this.nextDirection = 'RIGHT';
+            }
+        }
+
+        class Food {
+            constructor() {
+                this.x = Math.floor(Math.random() * columns);
+                this.y = Math.floor(Math.random() * rows);
+            }
+
+            draw() {
+                ctx.fillStyle = "gold";
+                ctx.fillRect(this.x * scale, this.y * scale, scale, scale);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') snake.changeDirection('UP');
+            if (e.key === 'ArrowDown') snake.changeDirection('DOWN');
+            if (e.key === 'ArrowLeft') snake.changeDirection('LEFT');
+            if (e.key === 'ArrowRight') snake.changeDirection('RIGHT');
+        });
+
+        startGame();
+    </script>
+</body>
+</html>
